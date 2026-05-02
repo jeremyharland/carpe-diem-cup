@@ -1,65 +1,97 @@
-import Image from "next/image";
+import Link from "next/link";
+import { getCurrentEvent, getAllEventsByYearDesc } from "@/lib/queries";
 
-export default function Home() {
+export default async function HomePage() {
+  const current = await getCurrentEvent();
+  const events = await getAllEventsByYearDesc();
+  const past = events.filter((e) => !e.isCurrent).slice(0, 4);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div>
+      <section className="bg-masters-green text-masters-cream">
+        <div className="max-w-6xl mx-auto px-6 py-20 text-center">
+          <p className="uppercase tracking-[0.4em] text-masters-yellow text-sm">
+            {current?.events?.year ?? new Date().getFullYear()} Edition
           </p>
+          <h2 className="font-serif text-5xl md:text-6xl mt-4">A Tradition Unlike Any Other.</h2>
+          <p className="mt-6 max-w-2xl mx-auto text-lg italic">
+            Held annually beneath the gum trees at{" "}
+            {current?.venues?.name ?? "Royal Outback Golf Club"} — the Carpe Diem Cup is
+            Australia&rsquo;s most prestigious parody major.
+          </p>
+          <div className="mt-10 flex items-center justify-center gap-4">
+            <Link
+              href="/tournament"
+              className="bg-masters-yellow text-masters-green px-6 py-3 uppercase tracking-widest text-sm font-semibold hover:opacity-90"
+            >
+              Tournament Info
+            </Link>
+            <Link
+              href="/tournament/leaderboard"
+              className="border border-masters-yellow text-masters-yellow px-6 py-3 uppercase tracking-widest text-sm hover:bg-masters-yellow hover:text-masters-green"
+            >
+              Live Leaderboard
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-6 py-16 grid md:grid-cols-3 gap-10">
+        <Card
+          title="The Course"
+          body="Eighteen of the most sun-baked, kangaroo-grazed holes in the southern hemisphere."
+          href="/tournament"
+        />
+        <Card
+          title="The Champions"
+          body="Honouring every man and woman who has earned the famed Akubra Jacket."
+          href="/players"
+        />
+        <Card title="History" body="Past champions, forgotten triumphs, sandbagging incidents." href="/past" />
+      </section>
+
+      <section className="bg-masters-green-dark text-masters-cream py-14">
+        <div className="max-w-6xl mx-auto px-6">
+          <h3 className="text-center font-serif text-3xl text-masters-yellow tracking-wider">
+            Recent Cups
+          </h3>
+          <ul className="mt-8 grid sm:grid-cols-2 md:grid-cols-4 gap-6">
+            {past.map((e) => (
+              <li key={e.id}>
+                <Link
+                  href={`/past/${e.year}`}
+                  className="block border border-masters-yellow/40 px-5 py-6 hover:bg-masters-green transition"
+                >
+                  <p className="font-serif text-2xl text-masters-yellow">{e.year}</p>
+                  <p className="text-sm mt-1">{e.venueName}</p>
+                </Link>
+              </li>
+            ))}
+            {past.length === 0 && (
+              <li className="text-sm opacity-70">
+                No prior editions yet. Check back after the inaugural Cup.
+              </li>
+            )}
+          </ul>
+          <div className="mt-8 text-center">
+            <Link href="/past" className="text-masters-yellow uppercase tracking-widest text-sm">
+              All editions →
+            </Link>
+          </div>
         </div>
-      </main>
+      </section>
     </div>
+  );
+}
+
+function Card({ title, body, href }: { title: string; body: string; href: string }) {
+  return (
+    <Link href={href} className="block group">
+      <h3 className="font-serif text-2xl border-b border-masters-green/30 pb-2 group-hover:text-masters-red">
+        {title}
+      </h3>
+      <p className="mt-3 text-sm leading-relaxed">{body}</p>
+      <span className="mt-4 inline-block uppercase tracking-widest text-xs">Learn more →</span>
+    </Link>
   );
 }

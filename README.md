@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Carpe Diem Cup
 
-## Getting Started
+A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with Next.js, Tailwind, Drizzle (SQLite), Better Auth, and TanStack Query.
 
-First, run the development server:
+> Not affiliated with Augusta National Golf Club. Strictly for fun.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env
+pnpm db:push       # create tables
+pnpm db:seed       # load sample players + 3 editions
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Become an admin
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Visit `/sign-up` and create a user.
+2. Promote yourself:
 
-## Learn More
+```bash
+PROMOTE_EMAIL="you@example.com" pnpm db:seed
+```
 
-To learn more about Next.js, take a look at the following resources:
+(or set the user's `role` column to `admin` directly in `carpe-diem.db`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The `Admin` link appears in the nav once your account has the `admin` role.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Stack
 
-## Deploy on Vercel
+| Concern | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router, Turbopack) |
+| Styles | Tailwind v4 |
+| DB | SQLite via Drizzle ORM |
+| Auth | Better Auth (email + password, role field) |
+| Client state | TanStack Query |
+| Validation | Zod |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Domain model
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Extended from the original mock-up with:
+
+- `user / session / account / verification` — Better Auth tables
+- `players.userId` — link an auth user to a player profile
+- `events.year` + `events.isCurrent` — track editions
+- `rounds.isPractice` — distinguish practice from tournament rounds
+- `scores.fairwayHit / putts / girHit` — richer hole-by-hole stats
+- `eventResults` — cached final standings for fast leaderboards
+
+## Pages
+
+| Route | Description |
+|---|---|
+| `/` | Home / hero |
+| `/tournament` | Current edition info |
+| `/tournament/leaderboard` | Live-style leaderboard |
+| `/players` | Field of players |
+| `/players/[slug]` | Bio, career results, practice rounds |
+| `/past` | All editions |
+| `/past/[year]` | Final leaderboard for that year |
+| `/practice` | Logged-in user logs practice rounds |
+| `/sign-in`, `/sign-up` | Auth |
+| `/admin` | Dashboard (admin only) |
+| `/admin/users` | Promote roles, link auth ↔ player |
+| `/admin/players` | CRUD player bios |
+| `/admin/events` | Create editions, mark current |
+| `/admin/results` | Record final standings |
+
+## Logging practice rounds
+
+A signed-in user with a linked player profile can log practice rounds at `/practice`. They appear on that player's public profile. Linking is done via `Admin → Manage Users`.
