@@ -122,6 +122,122 @@ export async function getPlayerPracticeStats(playerId: number) {
   return row;
 }
 
+export async function getPlayerHoleStats(playerId: number) {
+  const [row] = await db
+    .select({
+      holesPlayed: sql<number>`COUNT(*)`,
+      avgPutts: sql<number>`AVG(${scores.putts})`,
+      totalPutts: sql<number>`SUM(${scores.putts})`,
+      fairwaysHit: sql<number>`SUM(CASE WHEN ${scores.fairwayHit} = 1 THEN 1 ELSE 0 END)`,
+      fairwayAttempts: sql<number>`SUM(CASE WHEN ${scores.fairwayHit} IS NOT NULL THEN 1 ELSE 0 END)`,
+      girHit: sql<number>`SUM(CASE WHEN ${scores.girHit} = 1 THEN 1 ELSE 0 END)`,
+      girAttempts: sql<number>`SUM(CASE WHEN ${scores.girHit} IS NOT NULL THEN 1 ELSE 0 END)`,
+      birdies: sql<number>`SUM(CASE WHEN ${scores.score} - h.par = -1 THEN 1 ELSE 0 END)`,
+      eagles: sql<number>`SUM(CASE WHEN ${scores.score} - h.par <= -2 THEN 1 ELSE 0 END)`,
+    })
+    .from(scores)
+    .innerJoin(sql`holes h`, sql`${scores.holeId} = h.id`)
+    .where(eq(scores.playerId, playerId));
+  return row;
+}
+
+export async function getCourseHoleStats(courseId: number) {
+  return db
+    .select({
+      number: holes.number,
+      par: holes.par,
+      distance: holes.distance,
+      rounds: sql<number>`COUNT(${scores.id})`,
+      avgScore: sql<number>`AVG(${scores.score})`,
+      avgPutts: sql<number>`AVG(${scores.putts})`,
+      bestScore: sql<number>`MIN(${scores.score})`,
+    })
+    .from(holes)
+    .leftJoin(scores, eq(scores.holeId, holes.id))
+    .where(eq(holes.courseId, courseId))
+    .groupBy(holes.id)
+    .orderBy(holes.number);
+}
+
+export async function getCoursesWithVenue() {
+  return db
+    .select({
+      id: courses.id,
+      name: courses.name,
+      par: courses.par,
+      holeCount: courses.holeCount,
+      slopeRating: courses.slopeRating,
+      courseRating: courses.courseRating,
+      venueId: courses.venueId,
+      venueName: venues.name,
+      venueLocation: venues.location,
+    })
+    .from(courses)
+    .leftJoin(venues, eq(courses.venueId, venues.id))
+    .orderBy(courses.name);
+}
+
+export async function getCourseById(id: number) {
+  const [row] = await db
+    .select({
+      id: courses.id,
+      name: courses.name,
+      par: courses.par,
+      holeCount: courses.holeCount,
+      slopeRating: courses.slopeRating,
+      courseRating: courses.courseRating,
+      bogeyRating: courses.bogeyRating,
+      venueId: courses.venueId,
+      venueName: venues.name,
+      venueLocation: venues.location,
+    })
+    .from(courses)
+    .leftJoin(venues, eq(courses.venueId, venues.id))
+    .where(eq(courses.id, id))
+    .limit(1);
+  return row;
+}
+
+export async function getChampionsByYear() {
+  return db
+    .select({
+      year: events.year,
+      eventId: events.id,
+      eventName: events.name,
+      isCurrent: events.isCurrent,
+      venueName: venues.name,
+      playerSlug: players.slug,
+      firstName: players.firstName,
+      lastName: players.lastName,
+      country: players.country,
+      totalScore: eventResults.totalScore,
+      toPar: eventResults.toPar,
+    })
+    .from(eventResults)
+    .innerJoin(events, eq(eventResults.eventId, events.id))
+    .innerJoin(players, eq(eventResults.playerId, players.id))
+    .leftJoin(venues, eq(events.venueId, venues.id))
+    .where(eq(eventResults.position, 1))
+    .orderBy(desc(events.year));
+}
+
+export async function getPlayerScorecard(roundId: number) {
+  return db
+    .select({
+      number: holes.number,
+      par: holes.par,
+      distance: holes.distance,
+      score: scores.score,
+      putts: scores.putts,
+      fairwayHit: scores.fairwayHit,
+      girHit: scores.girHit,
+    })
+    .from(scores)
+    .innerJoin(holes, eq(scores.holeId, holes.id))
+    .where(eq(scores.roundId, roundId))
+    .orderBy(holes.number);
+}
+
 export async function getCourses() {
   return db.select().from(courses);
 }

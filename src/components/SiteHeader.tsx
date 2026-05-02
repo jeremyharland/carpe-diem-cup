@@ -12,6 +12,8 @@ export async function SiteHeader() {
     { href: "/tournament", label: "The Tournament" },
     { href: "/tournament/leaderboard", label: "Leaderboard" },
     { href: "/players", label: "Players" },
+    { href: "/courses", label: "Courses" },
+    { href: "/champions", label: "Champions" },
     { href: "/past", label: "Past Cups" },
     { href: "/practice", label: "Practice Log" },
   ];

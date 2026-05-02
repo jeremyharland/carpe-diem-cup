@@ -22,7 +22,7 @@ export default async function PracticePage() {
   // ensure session valid (no-op redirect for type)
   void redirect;
   return (
-    <div className="max-w-3xl mx-auto px-6 py-12">
+    <div className="max-w-5xl mx-auto px-6 py-12">
       <h1 className="font-serif text-3xl border-b-2 border-masters-green pb-2">
         Practice Log
       </h1>
