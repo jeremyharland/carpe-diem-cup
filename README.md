@@ -1,6 +1,6 @@
 # The Carpe Diem Cup
 
-A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with TanStack Start, Tailwind, Drizzle (SQLite) and Better Auth.
+A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with TanStack Start, Tailwind, Drizzle (Postgres) and Better Auth.
 
 > Not affiliated with Augusta National Golf Club. Strictly for fun.
 
@@ -8,13 +8,20 @@ A parody replica of the Masters Tournament website — set in Australia, in the 
 
 ```bash
 pnpm install
-cp .env.example .env
+cp .env.example .env    # set DATABASE_URL to any Postgres instance
 pnpm db:push       # create tables
 pnpm db:seed       # load sample players + 3 editions
 pnpm dev
 ```
 
 Visit http://localhost:3000.
+
+A throwaway local database:
+
+```bash
+docker run -d --name carpe-pg -e POSTGRES_PASSWORD=test -e POSTGRES_DB=carpediem -p 5432:5432 postgres:17
+# DATABASE_URL=postgresql://postgres:test@localhost:5432/carpediem?sslmode=disable
+```
 
 ### Become an admin
 
@@ -25,7 +32,7 @@ Visit http://localhost:3000.
 PROMOTE_EMAIL="you@example.com" pnpm db:seed
 ```
 
-(or set the user's `role` column to `admin` directly in `carpe-diem.db`).
+(or `UPDATE "user" SET role='admin' WHERE email='you@example.com';` directly).
 
 The `Admin` link appears in the nav once your account has the `admin` role. The session cookie is
 cached for five minutes — sign out and back in if the link doesn't appear immediately.
@@ -51,7 +58,7 @@ trusted provider).
 |---|---|
 | Framework | TanStack Start (Vite 8, TanStack Router file-based routes) |
 | Styles | Tailwind v4 (`@tailwindcss/vite`) |
-| DB | SQLite via Drizzle ORM |
+| DB | Postgres via Drizzle ORM (`pg` pool) |
 | Auth | Better Auth (email + password, Google SSO, `role` field) |
 | Data flow | Route loaders + `createServerFn` RPCs |
 | Validation | Zod |
@@ -115,14 +122,46 @@ cannot demote themselves, and a player with recorded rounds cannot be deleted.
 | Command | Does |
 |---|---|
 | `pnpm dev` | Vite dev server on :3000 |
-| `pnpm build` | Production build into `dist/` |
+| `pnpm build` | Production build into `.output/` (`.vercel/output/` on Vercel) |
 | `pnpm start` | Serve the production build (`vite preview`) |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm lint` | ESLint (flat config) |
 | `pnpm db:push` / `db:seed` | Drizzle schema push / sample data |
+| `pnpm db:import-sqlite` | One-off copy of the legacy `carpe-diem.db` into Postgres |
 
-For deployment to Node, Cloudflare, Netlify or Vercel, follow
-`node_modules/@tanstack/start-client-core/skills/start-core/deployment/SKILL.md`.
+## Deploying to Vercel
+
+The build runs through [Nitro](https://v3.nitro.build/), added as `nitro()` in `vite.config.ts`.
+Nitro detects Vercel from the build environment and emits `.vercel/output` (Build Output API v3) —
+a single streaming Vercel Function on `nodejs22.x` plus static assets. No `vercel.json`, build
+command or output directory needs setting.
+
+1. **Provision Postgres** — Neon, Vercel Postgres or Supabase. Use the **pooled** (pgbouncer)
+   connection string; a serverless function opens a connection per instance.
+2. **Import the project** at [vercel.com/new](https://vercel.com/new).
+3. **Set environment variables** (Production + Preview):
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Pooled Postgres connection string |
+   | `BETTER_AUTH_SECRET` | A long random string — `openssl rand -base64 32`. **Required**; the build throws in production without it |
+   | `BETTER_AUTH_URL` | The production origin, e.g. `https://carpe-diem.vercel.app`. Omit on previews and the `VERCEL_URL` fallback applies |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional; only if Google SSO is wanted |
+
+4. **Create the tables** against the production database:
+
+   ```bash
+   DATABASE_URL="<production url>" pnpm db:push
+   DATABASE_URL="<production url>" pnpm db:seed          # sample data, or
+   DATABASE_URL="<production url>" pnpm db:import-sqlite # copy the old local db
+   ```
+
+5. **Google SSO** — add `https://<your-domain>/api/auth/callback/google` as an authorised redirect
+   URI. Google rejects unknown URIs, so preview deployments fall back to email + password.
+
+The database migration itself is documented in [`scripts/sqlite-to-postgres.ts`](scripts/sqlite-to-postgres.ts):
+SQLite stored booleans as 0/1 and timestamps as epoch seconds, both of which are converted, and the
+`serial` sequences are reset afterwards so app inserts do not collide with imported ids.
 
 ## Logging practice rounds
 

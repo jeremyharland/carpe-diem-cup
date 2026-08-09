@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -12,10 +13,9 @@ export default defineConfig({
     tailwindcss(),
     // tanstackStart() must come before viteReact()
     tanstackStart(),
+    // Nitro compiles the server build into a deployable target. On Vercel it
+    // is auto-detected and emitted as a Vercel Function — no preset needed.
+    nitro(),
     viteReact(),
   ],
-  // better-sqlite3 is a native module — keep it out of the SSR bundle.
-  ssr: {
-    external: ["better-sqlite3"],
-  },
 });
