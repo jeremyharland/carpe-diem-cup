@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
+import { money, toPar } from "./ui";
 
 type Row = {
   position: number;
@@ -30,22 +31,22 @@ export function Leaderboard({ rows }: { rows: Row[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.playerId} className={i % 2 ? "bg-masters-cream" : "bg-white"}>
-              <td className="px-3 py-2 font-semibold">{r.position}</td>
+          {rows.map((row, i) => (
+            <tr key={row.playerId} className={i % 2 ? "bg-masters-cream" : "bg-white"}>
+              <td className="px-3 py-2 font-semibold">{row.position}</td>
               <td className="px-3 py-2">
-                <Link href={`/players/${r.slug}`} className="hover:text-masters-red underline">
-                  {r.firstName} {r.lastName}
+                <Link
+                  to="/players/$slug"
+                  params={{ slug: row.slug }}
+                  className="hover:text-masters-red underline"
+                >
+                  {row.firstName} {row.lastName}
                 </Link>
               </td>
-              <td className="px-3 py-2 text-center">{r.country}</td>
-              <td className="px-3 py-2 text-right">
-                {r.toPar === 0 ? "E" : r.toPar > 0 ? `+${r.toPar}` : r.toPar}
-              </td>
-              <td className="px-3 py-2 text-right">{r.totalScore}</td>
-              <td className="px-3 py-2 text-right">
-                {r.earnings ? `$${r.earnings.toLocaleString("en-AU")}` : "—"}
-              </td>
+              <td className="px-3 py-2 text-center">{row.country}</td>
+              <td className="px-3 py-2 text-right">{toPar(row.toPar)}</td>
+              <td className="px-3 py-2 text-right">{row.totalScore}</td>
+              <td className="px-3 py-2 text-right">{money(row.earnings)}</td>
             </tr>
           ))}
         </tbody>

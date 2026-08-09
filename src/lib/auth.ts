@@ -3,6 +3,12 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID;
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+
+/** Google SSO is optional — the app runs fine with email + password alone. */
+export const googleEnabled = Boolean(googleClientId && googleClientSecret);
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "sqlite",
@@ -16,6 +22,22 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
+  },
+  socialProviders: googleEnabled
+    ? {
+        google: {
+          clientId: googleClientId!,
+          clientSecret: googleClientSecret!,
+        },
+      }
+    : {},
+  account: {
+    accountLinking: {
+      enabled: true,
+      // Google verifies email ownership, so linking to an existing
+      // email+password account of the same address is safe.
+      trustedProviders: ["google"],
+    },
   },
   user: {
     additionalFields: {
