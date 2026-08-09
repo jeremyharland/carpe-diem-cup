@@ -1,6 +1,6 @@
 # The Carpe Diem Cup
 
-A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with Next.js, Tailwind, Drizzle (SQLite), Better Auth, and TanStack Query.
+A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with TanStack Start, Tailwind, Drizzle (SQLite) and Better Auth.
 
 > Not affiliated with Augusta National Golf Club. Strictly for fun.
 
@@ -18,7 +18,7 @@ Visit http://localhost:3000.
 
 ### Become an admin
 
-1. Visit `/sign-up` and create a user.
+1. Visit `/sign-up` and create a user (or sign in with Google).
 2. Promote yourself:
 
 ```bash
@@ -27,29 +27,57 @@ PROMOTE_EMAIL="you@example.com" pnpm db:seed
 
 (or set the user's `role` column to `admin` directly in `carpe-diem.db`).
 
-The `Admin` link appears in the nav once your account has the `admin` role.
+The `Admin` link appears in the nav once your account has the `admin` role. The session cookie is
+cached for five minutes — sign out and back in if the link doesn't appear immediately.
+
+### Google SSO
+
+Optional. Create an OAuth client at
+[Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials) with the
+authorised redirect URI `http://localhost:3000/api/auth/callback/google`, then set:
+
+```bash
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+```
+
+The "Continue with Google" button only renders when both are present. Google accounts are linked to
+an existing email/password account of the same address (Google verifies the address, so it is a
+trusted provider).
 
 ## Stack
 
 | Concern | Choice |
 |---|---|
-| Framework | Next.js 16 (App Router, Turbopack) |
-| Styles | Tailwind v4 |
+| Framework | TanStack Start (Vite 8, TanStack Router file-based routes) |
+| Styles | Tailwind v4 (`@tailwindcss/vite`) |
 | DB | SQLite via Drizzle ORM |
-| Auth | Better Auth (email + password, role field) |
-| Client state | TanStack Query |
+| Auth | Better Auth (email + password, Google SSO, `role` field) |
+| Data flow | Route loaders + `createServerFn` RPCs |
 | Validation | Zod |
 
-## Domain model
+## Architecture
 
-Extended from the original mock-up with:
+```
+src/
+  routes/            file-based routes (UI + the /api/auth/$ server route)
+  server/
+    fn/              createServerFn RPCs — public.ts, practice.ts, admin.ts
+    queries.ts       Drizzle reads
+    session.ts       Better Auth session helpers (getSession/requireUser/requireAdmin)
+    middleware.ts    authMiddleware / adminMiddleware for server functions
+  components/        shared UI (header, leaderboard, admin PlayerForm, ui primitives)
+  db/                Drizzle schema, client, seed
+  lib/auth*.ts       Better Auth server + client config
+  router.tsx         router factory
+```
 
-- `user / session / account / verification` — Better Auth tables
-- `players.userId` — link an auth user to a player profile
-- `events.year` + `events.isCurrent` — track editions
-- `rounds.isPractice` — distinguish practice from tournament rounds
-- `scores.fairwayHit / putts / girHit` — richer hole-by-hole stats
-- `eventResults` — cached final standings for fast leaderboards
+Auth is enforced **inside every server function**, not by route guards. The `beforeLoad` checks on
+`/admin` and `/practice` exist so signed-out visitors get redirected instead of seeing an error —
+the security boundary is the RPC handler.
+
+The root route's `beforeLoad` loads the viewer once and exposes it as router context, so the header
+and every guard read the same session.
 
 ## Pages
 
@@ -59,17 +87,45 @@ Extended from the original mock-up with:
 | `/tournament` | Current edition info |
 | `/tournament/leaderboard` | Live-style leaderboard |
 | `/players` | Field of players |
-| `/players/[slug]` | Bio, career results, practice rounds |
-| `/past` | All editions |
-| `/past/[year]` | Final leaderboard for that year |
+| `/players/$slug` | Bio, career results, practice rounds |
+| `/players/$slug/rounds/$roundId` | Hole-by-hole scorecard |
+| `/courses`, `/courses/$courseId` | Course list and hole-by-hole stats |
+| `/champions` | Year-by-year champions + honour roll |
+| `/past`, `/past/$year` | All editions and their final leaderboards |
 | `/practice` | Logged-in user logs practice rounds |
-| `/sign-in`, `/sign-up` | Auth |
-| `/admin` | Dashboard (admin only) |
-| `/admin/users` | Promote roles, link auth ↔ player |
-| `/admin/players` | CRUD player bios |
-| `/admin/events` | Create editions, mark current |
-| `/admin/results` | Record final standings |
+| `/sign-in`, `/sign-up` | Auth (email + password, Google) |
+
+## Admin portal (`/admin`, admin role only)
+
+| Route | Description |
+|---|---|
+| `/admin` | Dashboard counters |
+| `/admin/players` | Searchable roster |
+| `/admin/players/new` | Create a profile (slug auto-suggested from the name) |
+| `/admin/players/$playerId` | Full profile editor — name, slug, country, handicap, hometown, turned pro, photo (with preview), bio, linked user account; plus career record and delete |
+| `/admin/users` | Promote/demote admins, link accounts to players |
+| `/admin/events` | Create editions, mark the current Cup |
+| `/admin/results` | Add/remove final standings per edition |
+
+Guard rails: slugs must be unique and URL-safe, a user account backs at most one player, an admin
+cannot demote themselves, and a player with recorded rounds cannot be deleted.
+
+## Scripts
+
+| Command | Does |
+|---|---|
+| `pnpm dev` | Vite dev server on :3000 |
+| `pnpm build` | Production build into `dist/` |
+| `pnpm start` | Serve the production build (`vite preview`) |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm lint` | ESLint (flat config) |
+| `pnpm db:push` / `db:seed` | Drizzle schema push / sample data |
+
+For deployment to Node, Cloudflare, Netlify or Vercel, follow
+`node_modules/@tanstack/start-client-core/skills/start-core/deployment/SKILL.md`.
 
 ## Logging practice rounds
 
-A signed-in user with a linked player profile can log practice rounds at `/practice`. They appear on that player's public profile. Linking is done via `Admin → Manage Users`.
+A signed-in user with a linked player profile can log practice rounds at `/practice`, either
+hole-by-hole or as a total. They appear on that player's public profile. Linking is done via
+**Admin → Users**.

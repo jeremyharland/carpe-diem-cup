@@ -13,9 +13,14 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/out/
+# build output
+/.output/
+/.nitro/
+/.tanstack/
+/dist/
+
+# generated route tree
+src/routeTree.gen.ts
 
 # production
 /build
