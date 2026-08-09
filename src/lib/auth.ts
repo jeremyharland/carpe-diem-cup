@@ -9,9 +9,28 @@ const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 /** Google SSO is optional — the app runs fine with email + password alone. */
 export const googleEnabled = Boolean(googleClientId && googleClientSecret);
 
+/**
+ * Cookies and OAuth callbacks are signed against this origin, so it has to be
+ * the URL the browser actually used. Set BETTER_AUTH_URL to the production
+ * domain; the VERCEL_URL fallback keeps preview deployments working (email +
+ * password only — Google rejects redirect URIs it has not been given).
+ */
+const baseURL =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
+/**
+ * A shared fallback secret would let anyone forge a session cookie, so it is
+ * tolerated for local development only.
+ */
+const authSecret = process.env.BETTER_AUTH_SECRET;
+if (!authSecret && process.env.NODE_ENV === "production") {
+  throw new Error("BETTER_AUTH_SECRET must be set in production.");
+}
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
-    provider: "sqlite",
+    provider: "pg",
     schema: {
       user: schema.user,
       session: schema.session,
@@ -52,8 +71,8 @@ export const auth = betterAuth({
   session: {
     cookieCache: { enabled: true, maxAge: 60 * 5 },
   },
-  secret: process.env.BETTER_AUTH_SECRET ?? "dev-secret-change-me-please-32chars-min!!",
-  baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  secret: authSecret ?? "dev-secret-change-me-please-32chars-min!!",
+  baseURL,
 });
 
 export type Session = typeof auth.$Infer.Session;

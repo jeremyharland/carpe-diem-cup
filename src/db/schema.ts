@@ -1,30 +1,39 @@
-import { sqliteTable, text, integer, real, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  pgTable,
+  text,
+  integer,
+  serial,
+  boolean,
+  doublePrecision,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
 // ---------- Better Auth tables ----------
-export const user = sqliteTable("user", {
+export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
+  emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   role: text("role").notNull().default("user"), // "user" | "admin"
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 });
 
-export const session = sqliteTable("session", {
+export const session = pgTable("session", {
   id: text("id").primaryKey(),
-  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   token: text("token").notNull().unique(),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
 });
 
-export const account = sqliteTable("account", {
+export const account = pgTable("account", {
   id: text("id").primaryKey(),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
@@ -32,80 +41,80 @@ export const account = sqliteTable("account", {
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
   idToken: text("id_token"),
-  accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp" }),
-  refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp" }),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
   scope: text("scope"),
   password: text("password"),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 });
 
-export const verification = sqliteTable("verification", {
+export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
-  expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }),
-  updatedAt: integer("updated_at", { mode: "timestamp" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }),
 });
 
 // ---------- Domain tables (extending user mockup) ----------
-export const venues = sqliteTable("venues", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const venues = pgTable("venues", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   location: text("location"),
 });
 
-export const courses = sqliteTable("courses", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const courses = pgTable("courses", {
+  id: serial("id").primaryKey(),
   venueId: integer("venue_id").notNull().references(() => venues.id),
   name: text("name").notNull(),
   holeCount: integer("hole_count").notNull().default(18),
   par: integer("par").notNull(),
-  courseRating: real("course_rating"),
-  bogeyRating: real("bogey_rating"),
+  courseRating: doublePrecision("course_rating"),
+  bogeyRating: doublePrecision("bogey_rating"),
   slopeRating: integer("slope_rating"),
 });
 
-export const holes = sqliteTable("holes", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const holes = pgTable("holes", {
+  id: serial("id").primaryKey(),
   courseId: integer("course_id").notNull().references(() => courses.id),
   number: integer("number").notNull(),
   par: integer("par").notNull(),
   distance: integer("distance"),
 });
 
-export const scoringTypes = sqliteTable("scoring_types", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const scoringTypes = pgTable("scoring_types", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
 });
 
-export const events = sqliteTable("events", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const events = pgTable("events", {
+  id: serial("id").primaryKey(),
   name: text("name").notNull(),
   year: integer("year").notNull(),
   venueId: integer("venue_id").notNull().references(() => venues.id),
-  scheduleDate: integer("schedule_date", { mode: "timestamp" }).notNull(),
+  scheduleDate: timestamp("schedule_date", { withTimezone: true }).notNull(),
   scoringTypeId: integer("scoring_type_id").references(() => scoringTypes.id),
-  isCurrent: integer("is_current", { mode: "boolean" }).notNull().default(false),
+  isCurrent: boolean("is_current").notNull().default(false),
 });
 
-export const teams = sqliteTable("teams", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const teams = pgTable("teams", {
+  id: serial("id").primaryKey(),
   eventId: integer("event_id").notNull().references(() => events.id),
   name: text("name").notNull(),
 });
 
-export const players = sqliteTable(
+export const players = pgTable(
   "players",
   {
-    id: integer("id").primaryKey({ autoIncrement: true }),
+    id: serial("id").primaryKey(),
     userId: text("user_id").references(() => user.id), // optional auth link
     teamId: integer("team_id").references(() => teams.id),
     firstName: text("first_name").notNull(),
     lastName: text("last_name").notNull(),
     slug: text("slug").notNull().unique(),
-    handicap: real("handicap").notNull().default(0),
+    handicap: doublePrecision("handicap").notNull().default(0),
     country: text("country").notNull().default("AUS"),
     bio: text("bio"),
     photoUrl: text("photo_url"),
@@ -117,32 +126,32 @@ export const players = sqliteTable(
   }),
 );
 
-export const rounds = sqliteTable("rounds", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const rounds = pgTable("rounds", {
+  id: serial("id").primaryKey(),
   playerId: integer("player_id").notNull().references(() => players.id),
   courseId: integer("course_id").notNull().references(() => courses.id),
   eventId: integer("event_id").references(() => events.id), // null = practice
   roundNumber: integer("round_number"), // 1..4 for tournament rounds
-  isPractice: integer("is_practice", { mode: "boolean" }).notNull().default(false),
+  isPractice: boolean("is_practice").notNull().default(false),
   totalScore: integer("total_score").notNull(),
-  playedAt: integer("played_at", { mode: "timestamp" }).notNull(),
+  playedAt: timestamp("played_at", { withTimezone: true }).notNull(),
   notes: text("notes"),
 });
 
-export const scores = sqliteTable("scores", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const scores = pgTable("scores", {
+  id: serial("id").primaryKey(),
   roundId: integer("round_id").notNull().references(() => rounds.id, { onDelete: "cascade" }),
   holeId: integer("hole_id").notNull().references(() => holes.id),
   playerId: integer("player_id").notNull().references(() => players.id),
   score: integer("score").notNull(),
   putts: integer("putts"),
-  fairwayHit: integer("fairway_hit", { mode: "boolean" }),
-  girHit: integer("gir_hit", { mode: "boolean" }), // green-in-regulation
+  fairwayHit: boolean("fairway_hit"),
+  girHit: boolean("gir_hit"), // green-in-regulation
 });
 
 // Final standings cached per event for quick leaderboards
-export const eventResults = sqliteTable("event_results", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
+export const eventResults = pgTable("event_results", {
+  id: serial("id").primaryKey(),
   eventId: integer("event_id").notNull().references(() => events.id),
   playerId: integer("player_id").notNull().references(() => players.id),
   position: integer("position").notNull(),

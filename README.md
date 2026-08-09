@@ -1,6 +1,6 @@
 # The Carpe Diem Cup
 
-A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with TanStack Start, Tailwind, Drizzle (SQLite) and Better Auth.
+A parody replica of the Masters Tournament website — set in Australia, in the spirit of *seizing the day*. Built with TanStack Start, Tailwind, Drizzle (Postgres) and Better Auth.
 
 > Not affiliated with Augusta National Golf Club. Strictly for fun.
 
@@ -8,13 +8,20 @@ A parody replica of the Masters Tournament website — set in Australia, in the 
 
 ```bash
 pnpm install
-cp .env.example .env
+cp .env.example .env    # set DATABASE_URL to any Postgres instance
 pnpm db:push       # create tables
 pnpm db:seed       # load sample players + 3 editions
 pnpm dev
 ```
 
 Visit http://localhost:3000.
+
+A throwaway local database:
+
+```bash
+docker run -d --name carpe-pg -e POSTGRES_PASSWORD=test -e POSTGRES_DB=carpediem -p 5432:5432 postgres:17
+# DATABASE_URL=postgresql://postgres:test@localhost:5432/carpediem?sslmode=disable
+```
 
 ### Become an admin
 

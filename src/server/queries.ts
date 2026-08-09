@@ -113,9 +113,11 @@ export async function getPlayerPracticeRounds(playerId: number) {
 export async function getPlayerPracticeStats(playerId: number) {
   const [row] = await db
     .select({
-      count: sql<number>`COUNT(*)`,
-      avgScore: sql<number>`AVG(${rounds.totalScore})`,
-      bestScore: sql<number>`MIN(${rounds.totalScore})`,
+      // Postgres returns COUNT as bigint and AVG as numeric, both of which
+      // arrive as strings over the wire — cast so the UI gets real numbers.
+      count: sql<number>`COUNT(*)::int`,
+      avgScore: sql<number>`AVG(${rounds.totalScore})::float`,
+      bestScore: sql<number>`MIN(${rounds.totalScore})::int`,
     })
     .from(rounds)
     .where(and(eq(rounds.playerId, playerId), eq(rounds.isPractice, true)));
@@ -125,15 +127,15 @@ export async function getPlayerPracticeStats(playerId: number) {
 export async function getPlayerHoleStats(playerId: number) {
   const [row] = await db
     .select({
-      holesPlayed: sql<number>`COUNT(*)`,
-      avgPutts: sql<number>`AVG(${scores.putts})`,
-      totalPutts: sql<number>`SUM(${scores.putts})`,
-      fairwaysHit: sql<number>`SUM(CASE WHEN ${scores.fairwayHit} = 1 THEN 1 ELSE 0 END)`,
-      fairwayAttempts: sql<number>`SUM(CASE WHEN ${scores.fairwayHit} IS NOT NULL THEN 1 ELSE 0 END)`,
-      girHit: sql<number>`SUM(CASE WHEN ${scores.girHit} = 1 THEN 1 ELSE 0 END)`,
-      girAttempts: sql<number>`SUM(CASE WHEN ${scores.girHit} IS NOT NULL THEN 1 ELSE 0 END)`,
-      birdies: sql<number>`SUM(CASE WHEN ${scores.score} - h.par = -1 THEN 1 ELSE 0 END)`,
-      eagles: sql<number>`SUM(CASE WHEN ${scores.score} - h.par <= -2 THEN 1 ELSE 0 END)`,
+      holesPlayed: sql<number>`COUNT(*)::int`,
+      avgPutts: sql<number>`AVG(${scores.putts})::float`,
+      totalPutts: sql<number>`SUM(${scores.putts})::int`,
+      fairwaysHit: sql<number>`SUM(CASE WHEN ${scores.fairwayHit} THEN 1 ELSE 0 END)::int`,
+      fairwayAttempts: sql<number>`SUM(CASE WHEN ${scores.fairwayHit} IS NOT NULL THEN 1 ELSE 0 END)::int`,
+      girHit: sql<number>`SUM(CASE WHEN ${scores.girHit} THEN 1 ELSE 0 END)::int`,
+      girAttempts: sql<number>`SUM(CASE WHEN ${scores.girHit} IS NOT NULL THEN 1 ELSE 0 END)::int`,
+      birdies: sql<number>`SUM(CASE WHEN ${scores.score} - h.par = -1 THEN 1 ELSE 0 END)::int`,
+      eagles: sql<number>`SUM(CASE WHEN ${scores.score} - h.par <= -2 THEN 1 ELSE 0 END)::int`,
     })
     .from(scores)
     .innerJoin(sql`holes h`, sql`${scores.holeId} = h.id`)
@@ -147,10 +149,10 @@ export async function getCourseHoleStats(courseId: number) {
       number: holes.number,
       par: holes.par,
       distance: holes.distance,
-      rounds: sql<number>`COUNT(${scores.id})`,
-      avgScore: sql<number>`AVG(${scores.score})`,
-      avgPutts: sql<number>`AVG(${scores.putts})`,
-      bestScore: sql<number>`MIN(${scores.score})`,
+      rounds: sql<number>`COUNT(${scores.id})::int`,
+      avgScore: sql<number>`AVG(${scores.score})::float`,
+      avgPutts: sql<number>`AVG(${scores.putts})::float`,
+      bestScore: sql<number>`MIN(${scores.score})::int`,
     })
     .from(holes)
     .leftJoin(scores, eq(scores.holeId, holes.id))
