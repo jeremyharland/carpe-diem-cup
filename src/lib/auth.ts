@@ -11,13 +11,33 @@ export const googleEnabled = Boolean(googleClientId && googleClientSecret);
 
 /**
  * Cookies and OAuth callbacks are signed against this origin, so it has to be
- * the URL the browser actually used. Set BETTER_AUTH_URL to the production
- * domain; the VERCEL_URL fallback keeps preview deployments working (email +
- * password only — Google rejects redirect URIs it has not been given).
+ * the URL the browser actually used. BETTER_AUTH_URL wins; otherwise fall back
+ * to the project's stable production domain, then to the per-deployment URL.
+ * VERCEL_URL alone is wrong for production — it is the immutable deployment
+ * host, never the domain visitors type.
  */
+const vercelProductionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const vercelDeploymentUrl = process.env.VERCEL_URL;
+const vercelBranchUrl = process.env.VERCEL_BRANCH_URL;
+
 const baseURL =
   process.env.BETTER_AUTH_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+  (vercelProductionUrl
+    ? `https://${vercelProductionUrl}`
+    : vercelDeploymentUrl
+      ? `https://${vercelDeploymentUrl}`
+      : "http://localhost:3000");
+
+/**
+ * Better Auth rejects requests whose Origin is not in this list ("Invalid
+ * origin"). A preview deployment is reachable under both its immutable
+ * deployment URL and its branch alias, so both have to be trusted.
+ */
+const trustedOrigins = [
+  baseURL,
+  ...(vercelDeploymentUrl ? [`https://${vercelDeploymentUrl}`] : []),
+  ...(vercelBranchUrl ? [`https://${vercelBranchUrl}`] : []),
+].filter((origin, index, all) => all.indexOf(origin) === index);
 
 /**
  * A shared fallback secret would let anyone forge a session cookie, so it is
@@ -73,6 +93,7 @@ export const auth = betterAuth({
   },
   secret: authSecret ?? "dev-secret-change-me-please-32chars-min!!",
   baseURL,
+  trustedOrigins,
 });
 
 export type Session = typeof auth.$Infer.Session;

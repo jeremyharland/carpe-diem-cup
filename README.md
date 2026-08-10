@@ -145,7 +145,7 @@ command or output directory needs setting.
    |---|---|
    | `DATABASE_URL` | Pooled Postgres connection string |
    | `BETTER_AUTH_SECRET` | A long random string — `openssl rand -base64 32`. **Required**; the build throws in production without it |
-   | `BETTER_AUTH_URL` | The production origin, e.g. `https://carpe-diem.vercel.app`. Omit on previews and the `VERCEL_URL` fallback applies |
+   | `BETTER_AUTH_URL` | Optional override for the auth origin, e.g. `https://carpe-diem.vercel.app`. Needed only for a custom domain — otherwise Vercel's `VERCEL_PROJECT_PRODUCTION_URL` (production) and `VERCEL_URL` / `VERCEL_BRANCH_URL` (previews) are trusted automatically |
    | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Optional; only if Google SSO is wanted |
 
 4. **Create the tables** against the production database:
