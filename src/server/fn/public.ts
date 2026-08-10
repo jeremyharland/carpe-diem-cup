@@ -4,6 +4,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, rounds, venues } from "@/db/schema";
+import { serverEnv } from "@/env";
 import {
   getAllEventsByYearDesc,
   getAllPlayers,
@@ -25,7 +26,7 @@ import { getSession } from "@/server/session";
 
 /** Which sign-in methods the server is configured for. */
 export const fetchAuthProviders = createServerFn({ method: "GET" }).handler(() => ({
-  google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+  google: Boolean(serverEnv.GOOGLE_CLIENT_ID && serverEnv.GOOGLE_CLIENT_SECRET),
 }));
 
 /** Session shape shared with the client for nav/UI purposes only. */
